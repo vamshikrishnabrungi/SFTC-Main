@@ -18,4 +18,9 @@ export const setAuthToken = (token: string | null) => {
   }
 };
 
+export const updateProfile = async (data: any) => {
+  const response = await api.put('/auth/profile', data);
+  return response.data;
+};
+
 export default api;

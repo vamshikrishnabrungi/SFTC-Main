@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useAuthStore } from '../../store/authStore';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../utils/api';
+import { Colors } from '../../constants/Colors';
 
 export default function Profile() {
   const router = useRouter();
@@ -108,6 +109,17 @@ export default function Profile() {
               <Text style={styles.menuItemText}>Help & Support</Text>
             </View>
             <Ionicons name="chevron-forward" size={24} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.menuItem, styles.trainerItem]}
+            onPress={() => router.push('/trainer/dashboard')}
+          >
+            <View style={styles.menuItemLeft}>
+              <Ionicons name="briefcase-outline" size={24} color={Colors.dark.accent} />
+              <Text style={[styles.menuItemText, styles.trainerText]}>Trainer Portal</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color={Colors.dark.accent} />
           </TouchableOpacity>
         </View>
 
@@ -229,5 +241,14 @@ const styles = StyleSheet.create({
   versionText: {
     fontSize: 12,
     color: '#666',
+  },
+  trainerItem: {
+    marginTop: 12,
+    borderColor: Colors.dark.accent,
+    borderWidth: 1,
+  },
+  trainerText: {
+    color: Colors.dark.accent,
+    fontWeight: '700',
   },
 });

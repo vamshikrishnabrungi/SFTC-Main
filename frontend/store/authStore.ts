@@ -8,6 +8,8 @@ interface User {
   goals?: string[];
   weight?: number;
   height?: number;
+  sport?: string;
+  onboarding_completed?: boolean;
 }
 
 interface AuthState {

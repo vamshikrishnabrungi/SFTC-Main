@@ -10,6 +10,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useAuthStore } from '../../store/authStore';
 
 type PreferenceValue = 'allow' | 'deny' | null;
 
@@ -30,8 +31,14 @@ export default function PrivacyPreferences() {
     setProfileAds(value);
   };
 
+  const { user } = useAuthStore();
+
   const handleConfirm = () => {
-    router.replace('/(tabs)');
+    if (user && !user.onboarding_completed) {
+      router.replace('/onboarding');
+    } else {
+      router.replace('/(tabs)');
+    }
   };
 
   const handlePolicyPress = (type: 'privacy' | 'cookie') => {
@@ -39,7 +46,7 @@ export default function PrivacyPreferences() {
       type === 'privacy'
         ? 'https://sftc.com/privacy'
         : 'https://sftc.com/privacy-cookie-policy';
-    Linking.openURL(url).catch(() => {});
+    Linking.openURL(url).catch(() => { });
   };
 
   const renderRadioRow = (

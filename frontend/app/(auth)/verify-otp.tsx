@@ -14,6 +14,8 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { verifyOtp, setAuthToken } from '../../utils/api';
+import { useAuthStore } from '../../store/authStore';
 
 export default function VerifyOtp() {
   const router = useRouter();
@@ -23,21 +25,40 @@ export default function VerifyOtp() {
 
   const [code, setCode] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { setUser, setToken } = useAuthStore();
 
   const handleCodeChange = (value: string) => {
     const digitsOnly = value.replace(/\D/g, '').slice(0, 8);
     setCode(digitsOnly);
   };
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     if (code.trim().length !== 8) {
       Alert.alert('Invalid code', 'Please enter the 8-digit code from your email.');
       return;
     }
-    router.push({
-      pathname: '/(auth)/signin-success',
-      params: { email: formattedEmail },
-    });
+    if (!formattedEmail) {
+      Alert.alert('Missing email', 'Please go back and enter your email again.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await verifyOtp(formattedEmail.toLowerCase(), code);
+      const { token, user } = response;
+      await setToken(token);
+      setUser(user);
+      setAuthToken(token);
+      router.replace({
+        pathname: '/(auth)/privacy-preferences',
+        params: { email: formattedEmail },
+      });
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to verify OTP');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResend = () => {
@@ -119,11 +140,14 @@ export default function VerifyOtp() {
         </View>
 
         <TouchableOpacity
-          style={styles.primaryButton}
+          style={[styles.primaryButton, loading && { opacity: 0.7 }]}
           activeOpacity={0.9}
           onPress={handleVerify}
+          disabled={loading}
         >
-          <Text style={styles.primaryButtonText}>Sign In</Text>
+          <Text style={styles.primaryButtonText}>
+            {loading ? 'Verifying...' : 'Sign In'}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity

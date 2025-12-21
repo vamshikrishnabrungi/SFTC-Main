@@ -23,4 +23,14 @@ export const updateProfile = async (data: any) => {
   return response.data;
 };
 
+export const requestOtp = async (email: string) => {
+  const response = await api.post('/auth/request-otp', { email });
+  return response.data;
+};
+
+export const verifyOtp = async (email: string, code: string) => {
+  const response = await api.post('/auth/verify-otp', { email, code });
+  return response.data;
+};
+
 export default api;

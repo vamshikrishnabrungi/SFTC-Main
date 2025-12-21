@@ -7,9 +7,9 @@ import { GradientButton } from '../../components/GradientButton';
 import { Ionicons } from '@expo/vector-icons';
 
 const GOALS = [
-    { id: 'muscle', name: 'Build Muscle', icon: 'barbell' },
+    { id: 'muscle_gain', name: 'Build Muscle', icon: 'barbell' },
     { id: 'endurance', name: 'Improve Endurance', icon: 'pulse' },
-    { id: 'skills', name: 'Sport Skills', icon: 'trophy' },
+    { id: 'general_fitness', name: 'Sport Skills', icon: 'trophy' },
     { id: 'weight_loss', name: 'Lose Weight', icon: 'flame' },
     { id: 'flexibility', name: 'Flexibility', icon: 'body' },
 ];

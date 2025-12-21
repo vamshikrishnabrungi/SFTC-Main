@@ -3,8 +3,8 @@
 ## ✅ Services Running
 
 ### Backend (FastAPI)
-- **URL**: http://localhost:8000
-- **API Base**: http://localhost:8000/api
+- **URL**: http://localhost:8002
+- **API Base**: http://localhost:8002/api
 - **Status**: ✅ Running
 - **Location**: `/backend`
 - **Virtual Environment**: `/backend/venv`
@@ -39,7 +39,7 @@
 - `EMERGENT_LLM_KEY`: (optional, for AI recommendations)
 
 ### Frontend (.env)
-- `EXPO_PUBLIC_BACKEND_URL`: http://localhost:8000
+- `EXPO_PUBLIC_BACKEND_URL`: http://192.168.29.106:8002
 
 ## 🚀 Quick Commands
 
@@ -47,7 +47,7 @@
 ```bash
 cd backend
 source venv/bin/activate
-uvicorn server:app --reload --host 0.0.0.0 --port 8000
+uvicorn server:app --reload --host 0.0.0.0 --port 8002
 ```
 
 ### Start Frontend

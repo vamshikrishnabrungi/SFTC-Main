@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 from datetime import datetime
 from enum import Enum
@@ -46,6 +46,8 @@ class UserProfile(BaseModel):
     height: Optional[float] = None  # in cm
     weight: Optional[float] = None  # in kg
     age: Optional[int] = None
+    sport: Optional[str] = None
+    onboarding_completed: bool = False
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class UserInDB(UserProfile):
@@ -127,3 +129,12 @@ class RecommendationRequest(BaseModel):
     goals: List[GoalType]
     available_time: int  # minutes per day
     equipment_available: List[str] = []
+
+
+class OtpRequest(BaseModel):
+    email: EmailStr
+
+
+class OtpVerify(BaseModel):
+    email: EmailStr
+    code: str

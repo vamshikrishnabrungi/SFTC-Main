@@ -15,23 +15,33 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { requestOtp } from '../../utils/api';
 
 export default function Signup() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       Alert.alert('Email required', 'Please enter your email to continue.');
       return;
     }
-    router.push({
-      pathname: '/(auth)/verify-otp',
-      params: { email: trimmedEmail },
-    });
+    setLoading(true);
+    try {
+      await requestOtp(trimmedEmail.toLowerCase());
+      router.push({
+        pathname: '/(auth)/verify-otp',
+        params: { email: trimmedEmail },
+      });
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.detail || 'Failed to generate OTP');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const openPolicy = (type: 'privacy' | 'terms') => {
@@ -117,11 +127,14 @@ export default function Signup() {
         </Text>
 
         <TouchableOpacity
-          style={styles.continueButton}
+          style={[styles.continueButton, loading && { opacity: 0.7 }]}
           activeOpacity={0.9}
           onPress={handleContinue}
+          disabled={loading}
         >
-          <Text style={styles.continueButtonText}>Continue</Text>
+          <Text style={styles.continueButtonText}>
+            {loading ? 'Please wait...' : 'Continue'}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

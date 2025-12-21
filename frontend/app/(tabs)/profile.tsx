@@ -6,7 +6,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useAuthStore } from '../../store/authStore';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../utils/api';
-import { Colors } from '../../constants/Colors';
+import { colors, spacing, radii } from '../ui/tokens';
+import { Card, Pill, Screen, TextMuted } from '../ui/components';
 
 export default function Profile() {
   const router = useRouter();
@@ -38,217 +39,131 @@ export default function Profile() {
     );
   };
 
-  return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-      <ScrollView style={styles.scrollView}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.profileIcon}>
-            <Ionicons name="person" size={48} color="#000" />
-          </View>
-          <Text style={styles.name}>{user?.name}</Text>
-          <Text style={styles.email}>{user?.email}</Text>
-        </View>
+  const rows = [
+    { icon: 'person-outline', label: 'Edit Profile' },
+    { icon: 'fitness-outline', label: 'My Goals' },
+    { icon: 'scale-outline', label: 'Body Measurements' },
+    { icon: 'settings-outline', label: 'Settings' },
+    { icon: 'help-circle-outline', label: 'Help & Support' },
+  ];
 
-        {/* Stats Summary */}
-        <View style={styles.statsContainer}>
+  return (
+    <Screen scroll contentContainerStyle={{ gap: spacing.l }}>
+      <StatusBar style="dark" />
+      <View style={styles.header}>
+        <View style={styles.avatar}>
+          <Ionicons name="person" size={40} color={colors.text} />
+        </View>
+        <Text style={styles.name}>{user?.name || 'Athlete'}</Text>
+        <TextMuted>{user?.email}</TextMuted>
+      </View>
+
+      <Card>
+        <View style={styles.statsRow}>
           <View style={styles.statBox}>
             <Text style={styles.statNumber}>{stats?.total_workouts || 0}</Text>
-            <Text style={styles.statLabel}>Workouts</Text>
+            <TextMuted>Workouts</TextMuted>
           </View>
-          <View style={styles.statDivider} />
           <View style={styles.statBox}>
             <Text style={styles.statNumber}>{stats?.current_streak || 0}</Text>
-            <Text style={styles.statLabel}>Day Streak</Text>
+            <TextMuted>Day Streak</TextMuted>
           </View>
-          <View style={styles.statDivider} />
           <View style={styles.statBox}>
             <Text style={styles.statNumber}>{Math.floor((stats?.total_minutes || 0) / 60)}</Text>
-            <Text style={styles.statLabel}>Hours</Text>
+            <TextMuted>Hours</TextMuted>
           </View>
         </View>
+      </Card>
 
-        {/* Menu Items */}
-        <View style={styles.menuSection}>
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="person-outline" size={24} color="#FFF" />
-              <Text style={styles.menuItemText}>Edit Profile</Text>
+      <Card style={{ paddingHorizontal: 0 }}>
+        {rows.map((row) => (
+          <TouchableOpacity key={row.label} style={styles.row}>
+            <View style={styles.rowLeft}>
+              <Ionicons name={row.icon as any} size={22} color={colors.text} />
+              <Text style={styles.rowLabel}>{row.label}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
+            <Ionicons name="chevron-forward" size={20} color={colors.muted} />
           </TouchableOpacity>
+        ))}
 
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="fitness-outline" size={24} color="#FFF" />
-              <Text style={styles.menuItemText}>My Goals</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="scale-outline" size={24} color="#FFF" />
-              <Text style={styles.menuItemText}>Body Measurements</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="settings-outline" size={24} color="#FFF" />
-              <Text style={styles.menuItemText}>Settings</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="help-circle-outline" size={24} color="#FFF" />
-              <Text style={styles.menuItemText}>Help & Support</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={24} color="#666" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.menuItem, styles.trainerItem]}
-            onPress={() => router.push('/trainer/dashboard')}
-          >
-            <View style={styles.menuItemLeft}>
-              <Ionicons name="briefcase-outline" size={24} color={Colors.dark.accent} />
-              <Text style={[styles.menuItemText, styles.trainerText]}>Trainer Portal</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={24} color={Colors.dark.accent} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Logout Button */}
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={24} color="#FF4444" />
-          <Text style={styles.logoutText}>Logout</Text>
+        <TouchableOpacity style={styles.row} onPress={() => router.push('/trainer/dashboard')}>
+          <View style={styles.rowLeft}>
+            <Ionicons name="briefcase-outline" size={22} color={colors.text} />
+            <Text style={styles.rowLabel}>Trainer Portal</Text>
+          </View>
+          <Pill label="Pro" color="#D5E9EF" textColor={colors.text} />
         </TouchableOpacity>
+      </Card>
 
-        <View style={styles.version}>
-          <Text style={styles.versionText}>Version 1.0.0</Text>
-        </View>
-      </ScrollView>
-    </View>
+      <Card style={{ paddingHorizontal: 0 }}>
+        <TouchableOpacity style={styles.row} onPress={handleLogout}>
+          <View style={styles.rowLeft}>
+            <Ionicons name="log-out-outline" size={22} color="#FF4444" />
+            <Text style={[styles.rowLabel, { color: '#FF4444' }]}>Logout</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </TouchableOpacity>
+      </Card>
+
+      <View style={styles.version}>
+        <TextMuted>Version 1.0.0</TextMuted>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#000',
-  },
-  scrollView: {
-    flex: 1,
-  },
   header: {
     alignItems: 'center',
-    paddingTop: 60,
-    paddingBottom: 32,
+    gap: spacing.s,
   },
-  profileIcon: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: '#FFF',
-    justifyContent: 'center',
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#F4F6F8',
     alignItems: 'center',
-    marginBottom: 16,
+    justifyContent: 'center',
   },
   name: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: '#FFF',
-    marginBottom: 4,
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.text,
   },
-  email: {
-    fontSize: 14,
-    color: '#999',
-  },
-  statsContainer: {
+  statsRow: {
     flexDirection: 'row',
-    backgroundColor: '#1A1A1A',
-    marginHorizontal: 24,
-    marginBottom: 32,
-    borderRadius: 16,
-    padding: 20,
+    justifyContent: 'space-between',
+    gap: spacing.m,
   },
   statBox: {
     flex: 1,
     alignItems: 'center',
-  },
-  statDivider: {
-    width: 1,
-    backgroundColor: '#333',
+    gap: spacing.xs,
   },
   statNumber: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '900',
-    color: '#FFF',
-    marginBottom: 4,
+    color: colors.text,
   },
-  statLabel: {
-    fontSize: 12,
-    color: '#999',
-  },
-  menuSection: {
-    paddingHorizontal: 24,
-    gap: 2,
-    marginBottom: 24,
-  },
-  menuItem: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#1A1A1A',
-    padding: 16,
-    borderRadius: 12,
+    paddingHorizontal: spacing.l,
+    paddingVertical: spacing.m,
   },
-  menuItemLeft: {
+  rowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: spacing.m,
   },
-  menuItemText: {
-    fontSize: 16,
-    color: '#FFF',
-    fontWeight: '600',
-  },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: 24,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#FF4444',
-    gap: 12,
-  },
-  logoutText: {
+  rowLabel: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FF4444',
+    color: colors.text,
   },
   version: {
     alignItems: 'center',
-    paddingVertical: 32,
-  },
-  versionText: {
-    fontSize: 12,
-    color: '#666',
-  },
-  trainerItem: {
-    marginTop: 12,
-    borderColor: Colors.dark.accent,
-    borderWidth: 1,
-  },
-  trainerText: {
-    color: Colors.dark.accent,
-    fontWeight: '700',
+    paddingBottom: spacing.xl,
   },
 });

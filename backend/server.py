@@ -1,6 +1,7 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
+from pydantic import BaseModel
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
@@ -16,7 +17,7 @@ from models import (
     UserSignup, UserLogin, UserProfile, UserInDB, UserRole,
     Exercise, Workout, WorkoutActivity, BodyMeasurement,
     Program, RecommendationRequest, FitnessLevel, WorkoutCategory,
-    GoalType
+    GoalType, OtpRequest, OtpVerify
 )
 try:
     from emergentintegrations.llm.chat import LlmChat, UserMessage
@@ -37,6 +38,8 @@ security = HTTPBearer()
 JWT_SECRET = os.environ.get('JWT_SECRET', 'nike_training_club_secret_key')
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_DAYS = 30
+DEFAULT_OTP = os.environ.get('DEFAULT_SIGNUP_OTP', '12345678')
+OTP_EXPIRATION_MINUTES = 15
 
 # Create the main app
 app = FastAPI(title="Nike Training Club API")
@@ -68,6 +71,15 @@ def create_jwt_token(email: str) -> str:
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
+def serialize_user(user_data) -> UserProfile:
+    if not user_data:
+        raise HTTPException(status_code=404, detail="User not found")
+    sanitized = dict(user_data)
+    sanitized.pop("_id", None)
+    sanitized.pop("password_hash", None)
+    return UserProfile(**sanitized)
+
+
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> str:
     try:
         token = credentials.credentials
@@ -85,6 +97,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # Authentication Routes
 @api_router.post("/auth/signup")
 async def signup(user: UserSignup):
+    logger.info(f"Signup attempt for email: {user.email}")
     # Check if user exists
     existing_user = await db.users.find_one({"email": user.email})
     if existing_user:
@@ -105,7 +118,7 @@ async def signup(user: UserSignup):
     
     return {
         "token": token,
-        "user": UserProfile(**user_in_db.dict())
+        "user": serialize_user(user_in_db.dict())
     }
 
 
@@ -123,19 +136,68 @@ async def login(user: UserLogin):
     # Create JWT token
     token = create_jwt_token(user.email)
     
-    user_profile = UserProfile(**db_user)
+    user_profile = serialize_user(db_user)
     return {
         "token": token,
         "user": user_profile
     }
 
 
+@api_router.post("/auth/request-otp")
+async def request_otp(payload: OtpRequest):
+    expires_at = datetime.utcnow() + timedelta(minutes=OTP_EXPIRATION_MINUTES)
+    await db.otps.update_one(
+        {"email": payload.email},
+        {
+            "$set": {
+                "email": payload.email,
+                "code": DEFAULT_OTP,
+                "expires_at": expires_at
+            }
+        },
+        upsert=True
+    )
+    return {"message": "OTP generated", "otp": DEFAULT_OTP}
+
+
+@api_router.post("/auth/verify-otp")
+async def verify_otp(payload: OtpVerify):
+    otp_record = await db.otps.find_one({"email": payload.email})
+    if not otp_record:
+        raise HTTPException(status_code=400, detail="OTP not requested for this email")
+
+    if otp_record.get("code") != payload.code or payload.code != DEFAULT_OTP:
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+
+    expires_at = otp_record.get("expires_at")
+    if expires_at and expires_at < datetime.utcnow():
+        raise HTTPException(status_code=400, detail="OTP expired")
+
+    await db.otps.delete_one({"email": payload.email})
+
+    user = await db.users.find_one({"email": payload.email})
+    if not user:
+        default_name = payload.email.split("@")[0].title()
+        new_user = UserInDB(
+            email=payload.email,
+            name=default_name,
+            password_hash=hash_password(DEFAULT_OTP),
+            role=UserRole.USER,
+        )
+        await db.users.insert_one(new_user.dict())
+        user = new_user.dict()
+
+    token = create_jwt_token(payload.email)
+    return {
+        "token": token,
+        "user": serialize_user(user)
+    }
+
+
 @api_router.get("/auth/me")
 async def get_me(current_user: str = Depends(get_current_user)):
     user = await db.users.find_one({"email": current_user})
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return UserProfile(**user)
+    return serialize_user(user)
 
 
 @api_router.put("/auth/profile")
@@ -151,7 +213,7 @@ async def update_profile(profile_update: dict, current_user: str = Depends(get_c
     )
     
     updated_user = await db.users.find_one({"email": current_user})
-    return UserProfile(**updated_user)
+    return serialize_user(updated_user)
 
 
 # Workout Routes
@@ -258,6 +320,54 @@ async def log_measurement(measurement_data: dict, current_user: str = Depends(ge
 async def get_measurements(current_user: str = Depends(get_current_user)):
     measurements = await db.measurements.find({"user_email": current_user}).sort("recorded_at", -1).to_list(50)
     return measurements
+
+
+# Daily Stats (Food, Water, Steps)
+class DailyStatsUpdate(BaseModel):
+    water_ml: Optional[int] = None
+    steps: Optional[int] = None
+    calories_consumed: Optional[int] = None
+
+@api_router.get("/daily-stats")
+async def get_daily_stats(date_str: Optional[str] = None, current_user: str = Depends(get_current_user)):
+    """Get stats for a specific date (defaults to today)"""
+    if not date_str:
+        date_str = datetime.utcnow().date().isoformat()
+    
+    stats = await db.daily_stats.find_one({"user_email": current_user, "date": date_str})
+    
+    if not stats:
+        return {
+            "water_ml": 0,
+            "steps": 0,
+            "calories_consumed": 0,
+            "date": date_str
+        }
+    
+    stats.pop('_id', None)
+    return stats
+
+@api_router.post("/daily-stats")
+async def update_daily_stats(stats_update: DailyStatsUpdate, date_str: Optional[str] = None, current_user: str = Depends(get_current_user)):
+    """Update stats for a specific date"""
+    if not date_str:
+        date_str = datetime.utcnow().date().isoformat()
+        
+    # Prepare update data (only include non-None values)
+    update_data = {k: v for k, v in stats_update.dict().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No data provided to update")
+        
+    await db.daily_stats.update_one(
+        {"user_email": current_user, "date": date_str},
+        {"$set": update_data},
+        upsert=True
+    )
+    
+    updated_stats = await db.daily_stats.find_one({"user_email": current_user, "date": date_str})
+    updated_stats.pop('_id', None)
+    return updated_stats
 
 
 # AI Recommendations

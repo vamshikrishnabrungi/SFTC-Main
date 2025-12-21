@@ -20,7 +20,7 @@ export default function Welcome() {
 
   useEffect(() => {
     if (!isLoading && token) {
-      router.replace('/(tabs)');
+      router.replace('/(tabs)/home');
     }
   }, [token, isLoading]);
 

@@ -12,6 +12,8 @@ export default function StatsInput() {
     const router = useRouter();
     const params = useLocalSearchParams();
     const { user, setUser } = useAuthStore();
+    const selectedSport = typeof params.sport === 'string' ? params.sport : user?.sport || null;
+    const goalParam = typeof params.goals === 'string' ? params.goals : '';
 
     const [height, setHeight] = useState('');
     const [weight, setWeight] = useState('');
@@ -30,8 +32,8 @@ export default function StatsInput() {
                 height: parseFloat(height),
                 weight: parseFloat(weight),
                 age: parseInt(age),
-                sport: params.sport,
-                goals: (params.goals as string).split(','),
+                sport: selectedSport,
+                goals: goalParam ? goalParam.split(',') : user?.goals || [],
                 fitness_level: 'intermediate', // Default for now, could be another screen
                 onboarding_completed: true,
             };
